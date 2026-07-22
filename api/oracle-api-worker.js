@@ -1102,9 +1102,15 @@ async function whaleTape(minUsd, ctx, env, opts = {}, rid = "-") {
   return envelope({
     __rid: rid,
     filter: { min_value_usd: minUsd },
+    // `matched` must be present even here. Omitting it let a consumer default
+    // it to 0 and report "no whale moves" for a tape that actually had them.
     window: { scan_complete: false, transfers_scanned: (d.items || []).length,
-      incomplete_reason: "Fallback path: a single upstream transfer page only.",
-      window_seconds: null, window_start: null, window_end: null },
+      matched: out.length,
+      incomplete_reason: "Fallback path: a single upstream transfer page only. " +
+        "window_seconds is null because this path cannot measure the time span covered; " +
+        "an empty result here means 'not measured', not 'no activity'.",
+      window_seconds: null, window_start: null, window_end: null,
+      window_measured: false },
     pagination: { limit, returned: page.length, total: out.length, offset: cursor,
       has_more: cursor + limit < out.length,
       next_cursor: cursor + limit < out.length ? String(cursor + limit) : null },

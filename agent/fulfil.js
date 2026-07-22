@@ -128,7 +128,38 @@ function walletDeliverable(d) {
 
 function pulseDeliverable(tape, overview) {
   const c = overview.composition;
+
+  // The API has a fallback tape path (used when the primary transfer scan
+  // fails) that returns real transfers but sets window_seconds to null and
+  // omits `matched`. Reading those with `?? 0` and `?? "?"` produced the
+  // headline "0 moves over $10000 in ?s" for a tape that had moves in it.
+  // Never state a count we did not measure.
+  const w = tape.window || {};
+  const windowKnown = typeof w.window_seconds === "number" && w.window_seconds > 0;
+
+  // Prefer the measured count; fall back to the paginated total, which is the
+  // true number of matches even when only one page was returned.
+  const matched = typeof w.matched === "number" ? w.matched
+                : typeof tape.pagination?.total === "number" ? tape.pagination.total
+                : Array.isArray(tape.transfers) ? tape.transfers.length
+                : null;
+
+  const complete = windowKnown && matched !== null;
+  const movesPhrase = matched === null
+    ? "match count unavailable on this scan"
+    : `${matched} move${matched === 1 ? "" : "s"} over $${tape.filter?.min_value_usd}`;
+  const windowPhrase = windowKnown
+    ? `in ${w.window_seconds}s of chain${w.scan_limit_reached ? " (scan limit reached -- older activity not examined)" : ""}`
+    : "over an UNDETERMINED window (degraded scan -- treat an empty tape as 'not measured', not 'nothing happened')";
+
   return {
+    data_completeness: {
+      complete,
+      window_seconds_known: windowKnown,
+      matched_count_measured: typeof w.matched === "number",
+      reason: complete ? null
+        : (w.incomplete_reason || "The tape ran on a degraded path; window metadata is unavailable."),
+    },
     type: "chain_pulse",
     chain: overview.chain,
     composition: c,
@@ -145,9 +176,7 @@ function pulseDeliverable(tape, overview) {
       transfers: tape.transfers,
     },
     headline: `${c.tokens_indexed} tokens examined, $${(c.stablecoin_float_usd / 1e9).toFixed(2)}B ` +
-      `stablecoin float. Whale tape: ${tape.window?.matched ?? 0} moves over ` +
-      `$${tape.filter?.min_value_usd} in ${tape.window?.window_seconds ?? "?"}s of chain` +
-      `${tape.window?.scan_limit_reached ? " (scan limit reached -- older activity not examined)" : ""}.`,
+      `stablecoin float. Whale tape: ${movesPhrase} ${windowPhrase}.`,
     note: overview.note,
     data_as_of: tape.data_as_of,
     source: "https://api.oracle4663.com/v1/chain/overview + /v1/tape",

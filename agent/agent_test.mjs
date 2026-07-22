@@ -245,6 +245,48 @@ section("deliverables match the schema registered on ACP");
   }
 }
 
+/* ───────────────── degraded tape must not lie ───────────────── */
+section("degraded tape reports honestly instead of claiming zero");
+{
+  // The API's fallback tape path returns real transfers but no window_seconds
+  // and no `matched`. Reading those with `?? 0` / `?? "?"` once produced
+  // "0 moves over $10000 in ?s" for a tape that had moves in it. Job 38 shipped
+  // that to a paying buyer.
+  const degraded = {
+    filter: { min_value_usd: 10000 },
+    window: { scan_complete: false, window_seconds: null,
+              incomplete_reason: "Fallback path: a single upstream transfer page only." },
+    pagination: { total: 7 },
+    transfers: [{ value_usd: 20000 }, { value_usd: 15000 }, { value_usd: 11000 }],
+  };
+  const env = await fulfil("chain_pulse", { min_usd: 10000 },
+    { fetchImpl: mockFetch({ "/v1/tape": degraded, "/v1/chain/overview": overviewRes }) });
+  const d = JSON.parse(env.pulse);
+
+  check("does not print a literal '?' for the window", !/\?s of chain/.test(d.headline), d.headline);
+  check("does not claim 0 moves when transfers exist", !/\b0 moves\b/.test(d.headline), d.headline);
+  check("uses pagination total as the count", /\b7 moves\b/.test(d.headline), d.headline);
+  check("names the window as undetermined", /UNDETERMINED window/.test(d.headline));
+  check("warns an empty tape is 'not measured'", /not measured/.test(d.headline));
+  check("flags incompleteness structurally", d.data_completeness.complete === false);
+  check("window_seconds_known is false", d.data_completeness.window_seconds_known === false);
+  check("matched_count_measured is false", d.data_completeness.matched_count_measured === false);
+  check("carries the upstream reason", /Fallback path/.test(d.data_completeness.reason));
+
+  // A genuinely measured empty window must still be allowed to say zero.
+  const measuredEmpty = {
+    filter: { min_value_usd: 10000 },
+    window: { window_seconds: 42, matched: 0, scan_limit_reached: false },
+    pagination: { total: 0 }, transfers: [],
+  };
+  const env2 = await fulfil("chain_pulse", { min_usd: 10000 },
+    { fetchImpl: mockFetch({ "/v1/tape": measuredEmpty, "/v1/chain/overview": overviewRes }) });
+  const d2 = JSON.parse(env2.pulse);
+  check("measured-empty still reports 0 moves", /\b0 moves\b/.test(d2.headline), d2.headline);
+  check("measured-empty states its window", /in 42s of chain/.test(d2.headline));
+  check("measured-empty is marked complete", d2.data_completeness.complete === true);
+}
+
 /* ───────────────── failure handling ───────────────── */
 section("failures never produce a fabricated deliverable");
 {

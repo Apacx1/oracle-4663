@@ -58,8 +58,15 @@ const PLAN = [
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
 
 async function main() {
-  const limit = Number(process.argv[2] || PLAN.length);
-  const plan = PLAN.slice(0, Math.max(1, Math.min(limit, PLAN.length)));
+  // Optional second arg filters to one offering, e.g.  npm run buy -- 1 chain_pulse
+  const only = process.argv[3];
+  const source = only ? PLAN.filter(([n]) => n === only) : PLAN;
+  if (only && source.length === 0) {
+    console.error(`No offering named "${only}". Use one of: ${[...new Set(PLAN.map(p => p[0]))].join(", ")}`);
+    process.exit(1);
+  }
+  const limit = Number(process.argv[2] || source.length);
+  const plan = source.slice(0, Math.max(1, Math.min(limit, source.length)));
 
   log(`buyer starting -- ${plan.length} job(s) against seller ${SELLER} on chain ${CHAIN_ID}`);
 
