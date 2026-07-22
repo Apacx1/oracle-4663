@@ -1,0 +1,79 @@
+{
+  "exportDate": "2026-07-22T16:16:36.078Z",
+  "jobs": [
+    {
+      "name": "wallet_xray",
+      "description": "ERC-20 portfolio for any wallet on Robinhood Chain (id 4663). Every position with amount and USD value where priced. Explicit valuation coverage: total, priced and unpriced position counts plus a coverage percentage. known_value_usd is deliberately a FLOOR, not a net worth -- scope is ERC20_ONLY, excluding the native gas token, NFTs, staked, bridged, vested and LP value. Prices here are sparse, so unpriced positions are counted, not silently zeroed. Analytics only -- not financial advice.",
+      "slaMinutes": 10,
+      "requirement": {
+        "type": "object",
+        "required": [
+          "wallet_address"
+        ],
+        "properties": {
+          "wallet_address": {
+            "type": "string",
+            "description": "Wallet address on Robinhood Chain (id 4663). Format: 0x followed by 40 hex characters."
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Maximum positions to return, 1-500. Defaults to 100."
+          }
+        }
+      },
+      "deliverable": {
+        "type": "object",
+        "required": [
+          "xray"
+        ],
+        "properties": {
+          "xray": {
+            "type": "string",
+            "description": "JSON portfolio: every ERC-20 position with amount and USD value where priced, valuation scope and coverage percentage, priced vs unpriced position counts, a floor value rather than a claimed net worth, and price source with as-of timestamp."
+          }
+        }
+      },
+      "requiredFunds": false,
+      "hide": false,
+      "subscriptionTiers": [],
+      "price": {
+        "type": "fixed",
+        "value": 0.3
+      }
+    },
+    {
+      "name": "chain_pulse",
+      "description": "Current state of Robinhood Chain (id 4663) in one report: composition (tokenized stocks, stablecoins, majors, rest) with scope stated -- the explorer registry page, not a full census -- stablecoin float, turnover leaders (24h volume over market cap), and a USD-valued whale tape above your threshold with multi-hop routes collapsed to one row per transaction. Reports the exact scan window and whether the scan limit was hit, so an empty tape is legible. Analytics only -- not financial advice.",
+      "slaMinutes": 10,
+      "requirement": {
+        "type": "object",
+        "required": [],
+        "properties": {
+          "min_usd": {
+            "type": "number",
+            "description": "Minimum USD value for a transfer to appear in the whale tape. Defaults to 10000."
+          }
+        }
+      },
+      "deliverable": {
+        "type": "object",
+        "required": [
+          "pulse"
+        ],
+        "properties": {
+          "pulse": {
+            "type": "string",
+            "description": "JSON report: chain composition with stated scope, stablecoin float, turnover leaders, top tokens by market cap, and a USD-valued whale tape with collapsed multi-hop routes plus the exact scan window and whether the scan limit was reached."
+          }
+        }
+      },
+      "requiredFunds": false,
+      "hide": false,
+      "subscriptionTiers": [],
+      "price": {
+        "type": "fixed",
+        "value": 0.2
+      }
+    }
+  ]
+}

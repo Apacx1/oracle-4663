@@ -2,7 +2,16 @@
 // Exercises requirement validation, offering resolution, fulfilment, deliverable
 // shape, failure handling and the revenue ledger against real API response shapes.
 import { OFFERINGS, validateRequirement, normaliseRequirement } from "./offerings.js";
-import { fulfil, FulfilError } from "./fulfil.js";
+import { fulfil, FulfilError, DELIVERABLE_KEY } from "./fulfil.js";
+import { readFileSync } from "fs";
+
+// The deliverable is wrapped in the key registered on ACP. Unwrap to inspect,
+// and assert the wrapper itself is correct -- that mismatch shipped 10 bad jobs.
+function unwrap(name, d) {
+  const key = DELIVERABLE_KEY[name];
+  if (typeof d[key] !== "string") throw new Error(`deliverable missing string key "${key}"`);
+  return JSON.parse(d[key]);
+}
 
 let pass = 0, fail = 0;
 const check = (n, c, e) => {
@@ -146,8 +155,11 @@ section("requirement validation");
 /* ───────────────── fulfilment ───────────────── */
 section("Token Dossier fulfilment");
 {
-  const d = await fulfil("token_dossier", { token_address: TOKEN },
+  const env = await fulfil("token_dossier", { token_address: TOKEN },
     { fetchImpl: mockFetch({ "/v1/token/": tokenRes }) });
+  check("wrapper key 'dossier' present as string", typeof env.dossier === "string");
+  check("headline readable without parsing", typeof env.headline === "string");
+  const d = unwrap("token_dossier", env);
   check("type set", d.type === "token_dossier");
   check("carries risk score + level", d.risk.score === 18 && d.risk.level === "LOW");
   check("carries max_score", d.risk.max_score === 100);
@@ -159,6 +171,7 @@ section("Token Dossier fulfilment");
   check("headline states liquidity", /Liquidity detected/.test(d.headline));
   check("security note preserved", /not a security audit/i.test(d.risk.security_note));
   check("disclaimer attached", /NOT a smart-contract security audit/.test(d.disclaimer));
+  check("disclaimer also on envelope", /NOT a smart-contract security audit/.test(env.disclaimer));
   check("provider attribution", d.provider.agent === "ORACLE-4663");
   check("links methodology", /methodology/.test(d.provider.methodology));
   check("delivered_at ISO", !isNaN(Date.parse(d.delivered_at)));
@@ -167,8 +180,10 @@ section("Token Dossier fulfilment");
 
 section("Wallet X-Ray fulfilment");
 {
-  const d = await fulfil("wallet_xray", { wallet_address: WALLET, limit: 100 },
+  const env = await fulfil("wallet_xray", { wallet_address: WALLET, limit: 100 },
     { fetchImpl: mockFetch({ "/v1/wallet/": walletRes }) });
+  check("wrapper key 'xray' present as string", typeof env.xray === "string");
+  const d = unwrap("wallet_xray", env);
   check("type set", d.type === "wallet_xray");
   check("known_value_usd carried", d.wallet.known_value_usd === 1921823.41);
   check("scope explicit", d.wallet.valuation_scope === "ERC20_ONLY");
@@ -181,8 +196,10 @@ section("Wallet X-Ray fulfilment");
 
 section("Chain Pulse fulfilment");
 {
-  const d = await fulfil("chain_pulse", { min_usd: 10000 },
+  const env = await fulfil("chain_pulse", { min_usd: 10000 },
     { fetchImpl: mockFetch({ "/v1/tape": tapeRes, "/v1/chain/overview": overviewRes }) });
+  check("wrapper key 'pulse' present as string", typeof env.pulse === "string");
+  const d = unwrap("chain_pulse", env);
   check("type set", d.type === "chain_pulse");
   check("composition carried", d.composition.tokens_indexed === 50);
   check("coverage scope carried", d.coverage.scope === "REGISTRY_PAGE_NOT_WHOLE_CHAIN");
@@ -192,6 +209,40 @@ section("Chain Pulse fulfilment");
   check("collapsing explained", !!d.whale_tape.collapsing.strategy);
   check("headline discloses scan limit", /scan limit reached/.test(d.headline), d.headline);
   check("router-inflation note preserved", /router activity/.test(d.note));
+}
+
+/* ───────────────── registered-schema conformance ───────────────── */
+section("deliverables match the schema registered on ACP");
+{
+  const schemas = {};
+  for (const f of ["../agent-offerings.json", "../acp-import-remaining.json"]) {
+    try {
+      for (const j of JSON.parse(readFileSync(new URL(f, import.meta.url))).jobs)
+        schemas[j.name] = j.deliverable;
+    } catch { /* registry export not present in this checkout */ }
+  }
+  const cases = [
+    ["token_dossier", { token_address: TOKEN }, { "/v1/token/": tokenRes }],
+    ["wallet_xray", { wallet_address: WALLET }, { "/v1/wallet/": walletRes }],
+    ["chain_pulse", { min_usd: 10000 }, { "/v1/tape": tapeRes, "/v1/chain/overview": overviewRes }],
+  ];
+  for (const [name, req, routes] of cases) {
+    const env = await fulfil(name, req, { fetchImpl: mockFetch(routes) });
+    check(`${name}: wrapper key matches DELIVERABLE_KEY`,
+      typeof env[DELIVERABLE_KEY[name]] === "string");
+    check(`${name}: inner payload is valid JSON`, (() => {
+      try { JSON.parse(env[DELIVERABLE_KEY[name]]); return true; } catch { return false; }
+    })());
+    const s = schemas[name];
+    if (s) {
+      for (const key of s.required) {
+        check(`${name}: registered key "${key}" present`, env[key] !== undefined);
+        check(`${name}: "${key}" is ${s.properties[key].type}`,
+          typeof env[key] === s.properties[key].type);
+      }
+    }
+    check(`${name}: disclaimer on envelope`, /not financial advice/i.test(env.disclaimer));
+  }
 }
 
 /* ───────────────── failure handling ───────────────── */

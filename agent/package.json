@@ -9,13 +9,17 @@
     "start": "node agent.js",
     "dry": "ACP_DRY_RUN=1 node agent.js",
     "test": "node agent_test.mjs",
-    "revenue": "node ledger.js"
+    "revenue": "node ledger.js",
+    "buy": "node buy.js",
+    "live": "node agent.js"
   },
   "dependencies": {
-    "@virtuals-protocol/acp-node-v2": "^2.0.0",
-    "@account-kit/infra": "^4.0.0",
-    "viem": "^2.21.0",
+    "@virtuals-protocol/acp-node-v2": "^0.1.9",
+    "@account-kit/infra": "^4.84.1",
+    "viem": "^2.47.0",
     "dotenv": "^16.4.5"
   },
-  "engines": { "node": ">=20" }
+  "engines": {
+    "node": ">=20"
+  }
 }

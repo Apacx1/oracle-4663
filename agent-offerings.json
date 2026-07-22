@@ -1,0 +1,41 @@
+{
+  "exportDate": "2026-07-22T16:16:36.078Z",
+  "jobs": [
+    {
+      "name": "token_dossier",
+      "description": "Full forensic dossier for any ERC-20 on Robinhood Chain (id 4663). Holder classification with per-address confidence and evidence, auditable supply and concentration with stated denominators, coverage metrics, and an explainable 0-100 market-structure risk score with per-factor reasoning. MARKET-STRUCTURE assessment only. It is not a smart-contract security audit and cannot detect honeypots, mint functions or proxy upgrade rights. Analytics only -- not financial advice.",
+      "slaMinutes": 10,
+      "requirement": {
+        "type": "object",
+        "required": [
+          "token_address"
+        ],
+        "properties": {
+          "token_address": {
+            "type": "string",
+            "description": "ERC-20 token contract address on Robinhood Chain (id 4663). Format: 0x followed by 40 hex characters."
+          }
+        }
+      },
+      "deliverable": {
+        "type": "object",
+        "required": [
+          "dossier"
+        ],
+        "properties": {
+          "dossier": {
+            "type": "string",
+            "description": "JSON dossier: token metadata, classified top holders with confidence and evidence, auditable supply, concentration with stated denominators, coverage metrics, and a 0-100 market-structure risk score with per-factor reasoning. Not a security audit."
+          }
+        }
+      },
+      "requiredFunds": false,
+      "hide": false,
+      "subscriptionTiers": [],
+      "price": {
+        "type": "fixed",
+        "value": 0.5
+      }
+    }
+  ]
+}

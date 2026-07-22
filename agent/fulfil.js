@@ -154,6 +154,15 @@ function pulseDeliverable(tape, overview) {
   };
 }
 
+// Must match the `deliverable.required` key registered for each offering on ACP.
+// If these drift, buyers validating the deliverable against the published
+// schema will reject jobs that actually succeeded.
+export const DELIVERABLE_KEY = {
+  token_dossier: "dossier",
+  wallet_xray: "xray",
+  chain_pulse: "pulse",
+};
+
 const DISCLAIMER =
   "Analytics only -- not financial advice. Derived from public Blockscout data for " +
   "Robinhood Chain (id 4663). Unofficial; not affiliated with Robinhood Markets. " +
@@ -182,7 +191,7 @@ export async function fulfil(offeringName, requirement, { fetchImpl = fetch } = 
     throw new FulfilError(`No fulfilment handler for "${offeringName}".`);
   }
 
-  return {
+  const body = {
     ...payload,
     delivered_at: new Date().toISOString(),
     generated_in_ms: Date.now() - started,
@@ -193,6 +202,19 @@ export async function fulfil(offeringName, requirement, { fetchImpl = fetch } = 
       docs: API_BASE + "/docs",
       methodology: API_BASE + "/methodology",
     },
+    disclaimer: DISCLAIMER,
+  };
+
+  // The deliverable must match the schema registered on ACP, which requires a
+  // single named string field per offering. Submitting the flat object instead
+  // means a buyer validating against the published schema rejects the job.
+  // Headline and disclaimer are repeated at the top level so the delivery is
+  // readable without parsing the inner JSON; the schema allows extra keys.
+  return {
+    [DELIVERABLE_KEY[offeringName]]: JSON.stringify(body),
+    type: body.type,
+    headline: body.headline,
+    delivered_at: body.delivered_at,
     disclaimer: DISCLAIMER,
   };
 }

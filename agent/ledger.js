@@ -3,14 +3,20 @@
 // estimates -- and the ledger can be published without exposing anything private.
 // No wallet, key or balance is ever written here.
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 
-const FILE = process.env.ACP_LEDGER || new URL("./jobs.ndjson", import.meta.url).pathname;
+// Use fileURLToPath, NOT url.pathname: pathname percent-encodes spaces, so on a
+// path like "/Users/x/Library/Application Support/..." every write failed with
+// ENOENT and the ledger silently stayed empty.
+const FILE = process.env.ACP_LEDGER || fileURLToPath(new URL("./jobs.ndjson", import.meta.url));
 
 export function appendJob(record) {
   try {
     appendFileSync(FILE, JSON.stringify({ ts: new Date().toISOString(), ...record }) + "\n");
   } catch (e) {
-    console.warn("ledger write failed:", e && e.message);
+    // Loud, not silent: a lost ledger line means lost revenue accounting.
+    console.error("LEDGER WRITE FAILED -- revenue not recorded:", e && e.message);
+    console.error("  path:", FILE);
   }
 }
 
@@ -40,8 +46,10 @@ export function summary() {
     failed: lines.filter(r => r.status === "failed").length,
     rejected: lines.filter(r => r.status === "rejected").length,
     by_offering: byOffering,
-    note: "Revenue counts only jobs that reached job.completed. Settlement is USDC on Base; " +
-          "the 'revenue' figure is gross of any protocol fee taken at settlement.",
+    note: "Revenue counts only jobs that reached job.completed. Settlement token depends on " +
+          "chain: USDC on Base, USDG on Robinhood Chain (4663) -- the SDK's 'USDC' slot for " +
+          "4663 resolves to the USDG contract 0x5fc5...1d168. The figure is gross of any " +
+          "protocol fee taken at settlement.",
   };
 }
 

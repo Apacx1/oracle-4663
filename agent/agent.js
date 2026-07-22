@@ -5,7 +5,8 @@
 // the result. The API is the product; this process is the commerce shell.
 //
 // SDK: @virtuals-protocol/acp-node-v2   (v1 is archived -- do not use it)
-// Settlement: USDC on Base.
+// Settlement: USDC on Base, USDG on Robinhood Chain (4663) -- the SDK's USDC
+// slot for 4663 resolves to the USDG contract.
 //
 // SECRETS: read from the environment only. This file never logs a private key
 // and never asks for one. Put them in .env; keep .env out of version control.
@@ -17,9 +18,8 @@
 import "dotenv/config";
 import { AcpAgent, PrivyAlchemyEvmProviderAdapter, AssetToken }
   from "@virtuals-protocol/acp-node-v2";
-import { base } from "@account-kit/infra";
 import { OFFERINGS, validateRequirement, normaliseRequirement } from "./offerings.js";
-import { fulfil, FulfilError, API_BASE } from "./fulfil.js";
+import { fulfil, FulfilError, API_BASE, DELIVERABLE_KEY } from "./fulfil.js";
 import { appendJob } from "./ledger.js";
 
 // ---------------------------------------------------------------- config
@@ -32,6 +32,9 @@ if (missing.length) {
     "https://app.virtuals.io/acp/agents/ (Signers tab -> + Add Signer -> Copy Key).\n");
   process.exit(1);
 }
+
+// Bumped when deliverable shape changes, so the ledger says which build served a job.
+const BUILD = "2026.07.22-wrapped-deliverable";
 
 const DRY_RUN = /^(1|true|yes)$/i.test(process.env.ACP_DRY_RUN || "");
 const log = (...a) => console.log(new Date().toISOString(), ...a);
@@ -73,12 +76,18 @@ async function main() {
   log("Offerings:", Object.entries(OFFERINGS)
     .map(([n, o]) => `${n} $${o.price_usdc}`).join("  |  "));
 
+  // NOTE: the SDK key is `evmProvider`, not `provider`. Getting this wrong
+  // fails at connect time with an unhelpful message.
   const agent = await AcpAgent.create({
-    provider: await PrivyAlchemyEvmProviderAdapter.create({
+    evmProvider: await PrivyAlchemyEvmProviderAdapter.create({
       walletAddress: process.env.ACP_WALLET_ADDRESS,
       walletId: process.env.ACP_WALLET_ID,
       signerPrivateKey: process.env.ACP_SIGNER_PRIVATE_KEY,
-      chains: [base],
+      // Omitting `chains` gets the SDK default: [base, robinhood].
+      // Do NOT pin this to [base] -- Robinhood Chain (4663) jobs would then be
+      // rejected with "ACP not configured for chainId 4663". On 4663 the SDK's
+      // USDC slot resolves to the USDG contract 0x5fc5...1d168, so
+      // AssetToken.usdc(price, 4663) correctly settles in USDG.
       ...(process.env.ACP_BUILDER_CODE ? { builderCode: process.env.ACP_BUILDER_CODE } : {}),
     }),
   });
@@ -139,13 +148,23 @@ async function main() {
             const deliverable = await fulfil(rec.offeringName, rec.requirement);
             if (DRY_RUN) { log(`job ${jobId}: [DRY RUN] would submit`, deliverable.headline); return; }
             await session.submit(JSON.stringify(deliverable));
-            log(`job ${jobId}: submitted -- ${deliverable.headline}`);
+            const conformant = typeof deliverable[DELIVERABLE_KEY[rec.offeringName]] === "string";
+            log(`job ${jobId}: submitted [${conformant ? "schema ok" : "SCHEMA MISMATCH"}] -- ${deliverable.headline}`);
+            if (!conformant) warn(`job ${jobId}: deliverable is MISSING the registered key "${DELIVERABLE_KEY[rec.offeringName]}" -- buyers validating the schema will reject this`);
             appendJob({
               job_id: String(jobId), offering: rec.offeringName,
               price_usdc: OFFERINGS[rec.offeringName].price_usdc,
               requirement: rec.requirement, status: "submitted",
               submitted_at: new Date().toISOString(),
               took_ms: Date.now() - rec.started,
+              // Record the envelope shape so schema conformance is auditable
+              // after the fact. Without this, a repeat of the missing-wrapper
+              // bug is invisible in the ledger.
+              deliverable_key: DELIVERABLE_KEY[rec.offeringName],
+              deliverable_conformant:
+                typeof deliverable[DELIVERABLE_KEY[rec.offeringName]] === "string",
+              deliverable_bytes: JSON.stringify(deliverable).length,
+              agent_build: BUILD,
             });
           } catch (e) {
             // Never submit a fabricated deliverable. Tell the buyer the truth

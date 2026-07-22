@@ -1,0 +1,7 @@
+.env
+node_modules
+jobs.ndjson
+*.command
+*.md
+agent_test.mjs
+buy.js

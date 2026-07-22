@@ -1,0 +1,20 @@
+# fly.io config for the ORACLE-4663 seller agent.
+# The agent holds a persistent socket and has no inbound HTTP, so there are
+# no [[services]] and auto-stop is disabled -- an agent that sleeps drops out
+# of browseAgents() online rankings, which is the whole reason to host it.
+app = "oracle4663-agent"
+primary_region = "iad"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  ORACLE_API_BASE = "https://api.oracle4663.com"
+  ACP_CHAIN_ID = "4663"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"
+
+[experimental]
+  auto_rollback = true
