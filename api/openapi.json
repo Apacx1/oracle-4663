@@ -1,0 +1,2890 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "ORACLE-4663 Analytics API",
+    "version": "1.3.0",
+    "summary": "Market-structure analytics for Robinhood Chain (id 4663).",
+    "description": "Machine-readable on-chain intelligence for Robinhood Chain.\n\n**This is not a security audit.** This score measures MARKET STRUCTURE (who holds the supply, where liquidity sits, how the token trades). It does NOT analyse contract bytecode and cannot detect honeypots, mint functions, proxy upgrade rights, blacklists or any other code-level risk. A LOW score here is not a statement that the contract is safe.\n\nAll endpoints are public, unauthenticated, GET-only, and CORS-open.\n\n### Versioning\nAll changes in 1.3.0 are additive. Every v1.0 field still exists with unchanged meaning. Ambiguous legacy fields are listed in each response's `deprecations` array with their replacements.\n\n### Rate limits\nNo per-client quota is enforced. Responses are heavily edge-cached; upstream providers may rate limit us, in which case you receive 503 `UPSTREAM_RATE_LIMITED` rather than a stale or fabricated answer.\n\n### Data freshness\nUpstream reads are cached for up to 300s with stale-while-revalidate up to 21600s. Every response carries `meta.data_as_of` and `meta.cache_status`.",
+    "contact": {
+      "name": "ORACLE-4663",
+      "url": "https://oracle4663.com"
+    },
+    "license": {
+      "name": "Public data, no warranty",
+      "identifier": "MIT"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://api.oracle4663.com",
+      "description": "Production"
+    }
+  ],
+  "tags": [
+    {
+      "name": "meta",
+      "description": "Service metadata and documentation."
+    },
+    {
+      "name": "chain",
+      "description": "Chain-wide analytics."
+    },
+    {
+      "name": "token",
+      "description": "Per-token forensics."
+    },
+    {
+      "name": "wallet",
+      "description": "Per-wallet valuation."
+    }
+  ],
+  "paths": {
+    "/v1/health": {
+      "get": {
+        "tags": [
+          "meta"
+        ],
+        "operationId": "getHealth",
+        "summary": "Liveness and dependency health",
+        "description": "Reports whether the service is up and whether each upstream dependency class is configured and reachable. Does not disclose provider identity or plan.",
+        "responses": {
+          "200": {
+            "description": "Service health.",
+            "headers": {
+              "ETag": {
+                "description": "Strong-ish validator. Send back as If-None-Match for a 304.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Request-Id": {
+                "description": "Echoed in errors for support.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Cache": {
+                "description": "hit | miss | stale | revalidating",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Rate limit policy descriptor.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/chain/overview": {
+      "get": {
+        "tags": [
+          "chain"
+        ],
+        "operationId": "getChainOverview",
+        "summary": "Chain composition and turnover leaders",
+        "description": "Composition of the examined token registry page, stablecoin float, and turnover leaders. See `coverage.scope` -- this is not a chain-wide census.",
+        "responses": {
+          "200": {
+            "description": "Chain overview.",
+            "headers": {
+              "ETag": {
+                "description": "Strong-ish validator. Send back as If-None-Match for a 304.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Request-Id": {
+                "description": "Echoed in errors for support.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Cache": {
+                "description": "hit | miss | stale | revalidating",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Rate limit policy descriptor.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid address or parameter.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable code.",
+                      "enum": [
+                        "INVALID_ADDRESS",
+                        "INVALID_PARAMETER",
+                        "NOT_FOUND",
+                        "UNKNOWN_ENDPOINT",
+                        "METHOD_NOT_ALLOWED",
+                        "UPSTREAM_RATE_LIMITED",
+                        "UPSTREAM_TIMEOUT",
+                        "UPSTREAM_ERROR",
+                        "UPSTREAM_UNAVAILABLE",
+                        "DEPENDENCY_NOT_CONFIGURED",
+                        "INTERNAL"
+                      ]
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "details": {
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    },
+                    "request_id": {
+                      "type": "string"
+                    },
+                    "api_version": {
+                      "type": "string"
+                    },
+                    "docs": {
+                      "type": "string"
+                    },
+                    "generated_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "disclaimer": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code",
+                    "status",
+                    "request_id"
+                  ]
+                },
+                "example": {
+                  "error": "That address is not a readable ERC-20 token on chain 4663.",
+                  "code": "NOT_FOUND",
+                  "status": 404,
+                  "details": {
+                    "address": "0x0000000000000000000000000000000000000000"
+                  },
+                  "request_id": "req_9f2c1a4b7e",
+                  "api_version": "1.3.0",
+                  "docs": "https://api.oracle4663.com/docs",
+                  "generated_at": "2026-07-22T12:00:00.000Z",
+                  "disclaimer": "Analytics only -- not financial advice. Derived from public Blockscout data for Robinhood Chain (id 4663). Unofficial; not affiliated with Robinhood Markets. Market-structure assessment, NOT a smart-contract security audit."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Address, token or endpoint not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable code.",
+                      "enum": [
+                        "INVALID_ADDRESS",
+                        "INVALID_PARAMETER",
+                        "NOT_FOUND",
+                        "UNKNOWN_ENDPOINT",
+                        "METHOD_NOT_ALLOWED",
+                        "UPSTREAM_RATE_LIMITED",
+                        "UPSTREAM_TIMEOUT",
+                        "UPSTREAM_ERROR",
+                        "UPSTREAM_UNAVAILABLE",
+                        "DEPENDENCY_NOT_CONFIGURED",
+                        "INTERNAL"
+                      ]
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "details": {
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    },
+                    "request_id": {
+                      "type": "string"
+                    },
+                    "api_version": {
+                      "type": "string"
+                    },
+                    "docs": {
+                      "type": "string"
+                    },
+                    "generated_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "disclaimer": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code",
+                    "status",
+                    "request_id"
+                  ]
+                },
+                "example": {
+                  "error": "That address is not a readable ERC-20 token on chain 4663.",
+                  "code": "NOT_FOUND",
+                  "status": 404,
+                  "details": {
+                    "address": "0x0000000000000000000000000000000000000000"
+                  },
+                  "request_id": "req_9f2c1a4b7e",
+                  "api_version": "1.3.0",
+                  "docs": "https://api.oracle4663.com/docs",
+                  "generated_at": "2026-07-22T12:00:00.000Z",
+                  "disclaimer": "Analytics only -- not financial advice. Derived from public Blockscout data for Robinhood Chain (id 4663). Unofficial; not affiliated with Robinhood Markets. Market-structure assessment, NOT a smart-contract security audit."
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Method not allowed. Only GET and OPTIONS are supported.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable code.",
+                      "enum": [
+                        "INVALID_ADDRESS",
+                        "INVALID_PARAMETER",
+                        "NOT_FOUND",
+                        "UNKNOWN_ENDPOINT",
+                        "METHOD_NOT_ALLOWED",
+                        "UPSTREAM_RATE_LIMITED",
+                        "UPSTREAM_TIMEOUT",
+                        "UPSTREAM_ERROR",
+                        "UPSTREAM_UNAVAILABLE",
+                        "DEPENDENCY_NOT_CONFIGURED",
+                        "INTERNAL"
+                      ]
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "details": {
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    },
+                    "request_id": {
+                      "type": "string"
+                    },
+                    "api_version": {
+                      "type": "string"
+                    },
+                    "docs": {
+                      "type": "string"
+                    },
+                    "generated_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "disclaimer": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code",
+                    "status",
+                    "request_id"
+                  ]
+                },
+                "example": {
+                  "error": "That address is not a readable ERC-20 token on chain 4663.",
+                  "code": "NOT_FOUND",
+                  "status": 404,
+                  "details": {
+                    "address": "0x0000000000000000000000000000000000000000"
+                  },
+                  "request_id": "req_9f2c1a4b7e",
+                  "api_version": "1.3.0",
+                  "docs": "https://api.oracle4663.com/docs",
+                  "generated_at": "2026-07-22T12:00:00.000Z",
+                  "disclaimer": "Analytics only -- not financial advice. Derived from public Blockscout data for Robinhood Chain (id 4663). Unofficial; not affiliated with Robinhood Markets. Market-structure assessment, NOT a smart-contract security audit."
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Upstream data provider returned an error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable code.",
+                      "enum": [
+                        "INVALID_ADDRESS",
+                        "INVALID_PARAMETER",
+                        "NOT_FOUND",
+                        "UNKNOWN_ENDPOINT",
+                        "METHOD_NOT_ALLOWED",
+                        "UPSTREAM_RATE_LIMITED",
+                        "UPSTREAM_TIMEOUT",
+                        "UPSTREAM_ERROR",
+                        "UPSTREAM_UNAVAILABLE",
+                        "DEPENDENCY_NOT_CONFIGURED",
+                        "INTERNAL"
+                      ]
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "details": {
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    },
+                    "request_id": {
+                      "type": "string"
+                    },
+                    "api_version": {
+                      "type": "string"
+                    },
+                    "docs": {
+                      "type": "string"
+                    },
+                    "generated_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "disclaimer": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code",
+                    "status",
+                    "request_id"
+                  ]
+                },
+                "example": {
+                  "error": "That address is not a readable ERC-20 token on chain 4663.",
+                  "code": "NOT_FOUND",
+                  "status": 404,
+                  "details": {
+                    "address": "0x0000000000000000000000000000000000000000"
+                  },
+                  "request_id": "req_9f2c1a4b7e",
+                  "api_version": "1.3.0",
+                  "docs": "https://api.oracle4663.com/docs",
+                  "generated_at": "2026-07-22T12:00:00.000Z",
+                  "disclaimer": "Analytics only -- not financial advice. Derived from public Blockscout data for Robinhood Chain (id 4663). Unofficial; not affiliated with Robinhood Markets. Market-structure assessment, NOT a smart-contract security audit."
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Upstream data provider unavailable or rate limiting.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable code.",
+                      "enum": [
+                        "INVALID_ADDRESS",
+                        "INVALID_PARAMETER",
+                        "NOT_FOUND",
+                        "UNKNOWN_ENDPOINT",
+                        "METHOD_NOT_ALLOWED",
+                        "UPSTREAM_RATE_LIMITED",
+                        "UPSTREAM_TIMEOUT",
+                        "UPSTREAM_ERROR",
+                        "UPSTREAM_UNAVAILABLE",
+                        "DEPENDENCY_NOT_CONFIGURED",
+                        "INTERNAL"
+                      ]
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "details": {
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    },
+                    "request_id": {
+                      "type": "string"
+                    },
+                    "api_version": {
+                      "type": "string"
+                    },
+                    "docs": {
+                      "type": "string"
+                    },
+                    "generated_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "disclaimer": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code",
+                    "status",
+                    "request_id"
+                  ]
+                },
+                "example": {
+                  "error": "That address is not a readable ERC-20 token on chain 4663.",
+                  "code": "NOT_FOUND",
+                  "status": 404,
+                  "details": {
+                    "address": "0x0000000000000000000000000000000000000000"
+                  },
+                  "request_id": "req_9f2c1a4b7e",
+                  "api_version": "1.3.0",
+                  "docs": "https://api.oracle4663.com/docs",
+                  "generated_at": "2026-07-22T12:00:00.000Z",
+                  "disclaimer": "Analytics only -- not financial advice. Derived from public Blockscout data for Robinhood Chain (id 4663). Unofficial; not affiliated with Robinhood Markets. Market-structure assessment, NOT a smart-contract security audit."
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Upstream data provider timed out.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable code.",
+                      "enum": [
+                        "INVALID_ADDRESS",
+                        "INVALID_PARAMETER",
+                        "NOT_FOUND",
+                        "UNKNOWN_ENDPOINT",
+                        "METHOD_NOT_ALLOWED",
+                        "UPSTREAM_RATE_LIMITED",
+                        "UPSTREAM_TIMEOUT",
+                        "UPSTREAM_ERROR",
+                        "UPSTREAM_UNAVAILABLE",
+                        "DEPENDENCY_NOT_CONFIGURED",
+                        "INTERNAL"
+                      ]
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "details": {
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    },
+                    "request_id": {
+                      "type": "string"
+                    },
+                    "api_version": {
+                      "type": "string"
+                    },
+                    "docs": {
+                      "type": "string"
+                    },
+                    "generated_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "disclaimer": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code",
+                    "status",
+                    "request_id"
+                  ]
+                },
+                "example": {
+                  "error": "That address is not a readable ERC-20 token on chain 4663.",
+                  "code": "NOT_FOUND",
+                  "status": 404,
+                  "details": {
+                    "address": "0x0000000000000000000000000000000000000000"
+                  },
+                  "request_id": "req_9f2c1a4b7e",
+                  "api_version": "1.3.0",
+                  "docs": "https://api.oracle4663.com/docs",
+                  "generated_at": "2026-07-22T12:00:00.000Z",
+                  "disclaimer": "Analytics only -- not financial advice. Derived from public Blockscout data for Robinhood Chain (id 4663). Unofficial; not affiliated with Robinhood Markets. Market-structure assessment, NOT a smart-contract security audit."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/token/{address}": {
+      "get": {
+        "tags": [
+          "token"
+        ],
+        "operationId": "getTokenDossier",
+        "summary": "Full token dossier",
+        "description": "Holder classification with per-address confidence and evidence, auditable supply and concentration with stated denominators, and an explainable market-structure risk score. Not a security audit.",
+        "parameters": [
+          {
+            "name": "address",
+            "in": "path",
+            "required": true,
+            "description": "Contract or wallet address, 0x + 40 hex characters. Case-insensitive.",
+            "schema": {
+              "type": "string",
+              "pattern": "^0x[0-9a-fA-F]{40}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Token dossier.",
+            "headers": {
+              "ETag": {
+                "description": "Strong-ish validator. Send back as If-None-Match for a 304.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Request-Id": {
+                "description": "Echoed in errors for support.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Cache": {
+                "description": "hit | miss | stale | revalidating",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Rate limit policy descriptor.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid address or parameter.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable code.",
+                      "enum": [
+                        "INVALID_ADDRESS",
+                        "INVALID_PARAMETER",
+                        "NOT_FOUND",
+                        "UNKNOWN_ENDPOINT",
+                        "METHOD_NOT_ALLOWED",
+                        "UPSTREAM_RATE_LIMITED",
+                        "UPSTREAM_TIMEOUT",
+                        "UPSTREAM_ERROR",
+                        "UPSTREAM_UNAVAILABLE",
+                        "DEPENDENCY_NOT_CONFIGURED",
+                        "INTERNAL"
+                      ]
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "details": {
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    },
+                    "request_id": {
+                      "type": "string"
+                    },
+                    "api_version": {
+                      "type": "string"
+                    },
+                    "docs": {
+                      "type": "string"
+                    },
+                    "generated_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "disclaimer": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code",
+                    "status",
+                    "request_id"
+                  ]
+                },
+                "example": {
+                  "error": "That address is not a readable ERC-20 token on chain 4663.",
+                  "code": "NOT_FOUND",
+                  "status": 404,
+                  "details": {
+                    "address": "0x0000000000000000000000000000000000000000"
+                  },
+                  "request_id": "req_9f2c1a4b7e",
+                  "api_version": "1.3.0",
+                  "docs": "https://api.oracle4663.com/docs",
+                  "generated_at": "2026-07-22T12:00:00.000Z",
+                  "disclaimer": "Analytics only -- not financial advice. Derived from public Blockscout data for Robinhood Chain (id 4663). Unofficial; not affiliated with Robinhood Markets. Market-structure assessment, NOT a smart-contract security audit."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Address, token or endpoint not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable code.",
+                      "enum": [
+                        "INVALID_ADDRESS",
+                        "INVALID_PARAMETER",
+                        "NOT_FOUND",
+                        "UNKNOWN_ENDPOINT",
+                        "METHOD_NOT_ALLOWED",
+                        "UPSTREAM_RATE_LIMITED",
+                        "UPSTREAM_TIMEOUT",
+                        "UPSTREAM_ERROR",
+                        "UPSTREAM_UNAVAILABLE",
+                        "DEPENDENCY_NOT_CONFIGURED",
+                        "INTERNAL"
+                      ]
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "details": {
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    },
+                    "request_id": {
+                      "type": "string"
+                    },
+                    "api_version": {
+                      "type": "string"
+                    },
+                    "docs": {
+                      "type": "string"
+                    },
+                    "generated_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "disclaimer": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code",
+                    "status",
+                    "request_id"
+                  ]
+                },
+                "example": {
+                  "error": "That address is not a readable ERC-20 token on chain 4663.",
+                  "code": "NOT_FOUND",
+                  "status": 404,
+                  "details": {
+                    "address": "0x0000000000000000000000000000000000000000"
+                  },
+                  "request_id": "req_9f2c1a4b7e",
+                  "api_version": "1.3.0",
+                  "docs": "https://api.oracle4663.com/docs",
+                  "generated_at": "2026-07-22T12:00:00.000Z",
+                  "disclaimer": "Analytics only -- not financial advice. Derived from public Blockscout data for Robinhood Chain (id 4663). Unofficial; not affiliated with Robinhood Markets. Market-structure assessment, NOT a smart-contract security audit."
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Method not allowed. Only GET and OPTIONS are supported.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable code.",
+                      "enum": [
+                        "INVALID_ADDRESS",
+                        "INVALID_PARAMETER",
+                        "NOT_FOUND",
+                        "UNKNOWN_ENDPOINT",
+                        "METHOD_NOT_ALLOWED",
+                        "UPSTREAM_RATE_LIMITED",
+                        "UPSTREAM_TIMEOUT",
+                        "UPSTREAM_ERROR",
+                        "UPSTREAM_UNAVAILABLE",
+                        "DEPENDENCY_NOT_CONFIGURED",
+                        "INTERNAL"
+                      ]
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "details": {
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    },
+                    "request_id": {
+                      "type": "string"
+                    },
+                    "api_version": {
+                      "type": "string"
+                    },
+                    "docs": {
+                      "type": "string"
+                    },
+                    "generated_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "disclaimer": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code",
+                    "status",
+                    "request_id"
+                  ]
+                },
+                "example": {
+                  "error": "That address is not a readable ERC-20 token on chain 4663.",
+                  "code": "NOT_FOUND",
+                  "status": 404,
+                  "details": {
+                    "address": "0x0000000000000000000000000000000000000000"
+                  },
+                  "request_id": "req_9f2c1a4b7e",
+                  "api_version": "1.3.0",
+                  "docs": "https://api.oracle4663.com/docs",
+                  "generated_at": "2026-07-22T12:00:00.000Z",
+                  "disclaimer": "Analytics only -- not financial advice. Derived from public Blockscout data for Robinhood Chain (id 4663). Unofficial; not affiliated with Robinhood Markets. Market-structure assessment, NOT a smart-contract security audit."
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Upstream data provider returned an error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable code.",
+                      "enum": [
+                        "INVALID_ADDRESS",
+                        "INVALID_PARAMETER",
+                        "NOT_FOUND",
+                        "UNKNOWN_ENDPOINT",
+                        "METHOD_NOT_ALLOWED",
+                        "UPSTREAM_RATE_LIMITED",
+                        "UPSTREAM_TIMEOUT",
+                        "UPSTREAM_ERROR",
+                        "UPSTREAM_UNAVAILABLE",
+                        "DEPENDENCY_NOT_CONFIGURED",
+                        "INTERNAL"
+                      ]
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "details": {
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    },
+                    "request_id": {
+                      "type": "string"
+                    },
+                    "api_version": {
+                      "type": "string"
+                    },
+                    "docs": {
+                      "type": "string"
+                    },
+                    "generated_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "disclaimer": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code",
+                    "status",
+                    "request_id"
+                  ]
+                },
+                "example": {
+                  "error": "That address is not a readable ERC-20 token on chain 4663.",
+                  "code": "NOT_FOUND",
+                  "status": 404,
+                  "details": {
+                    "address": "0x0000000000000000000000000000000000000000"
+                  },
+                  "request_id": "req_9f2c1a4b7e",
+                  "api_version": "1.3.0",
+                  "docs": "https://api.oracle4663.com/docs",
+                  "generated_at": "2026-07-22T12:00:00.000Z",
+                  "disclaimer": "Analytics only -- not financial advice. Derived from public Blockscout data for Robinhood Chain (id 4663). Unofficial; not affiliated with Robinhood Markets. Market-structure assessment, NOT a smart-contract security audit."
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Upstream data provider unavailable or rate limiting.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable code.",
+                      "enum": [
+                        "INVALID_ADDRESS",
+                        "INVALID_PARAMETER",
+                        "NOT_FOUND",
+                        "UNKNOWN_ENDPOINT",
+                        "METHOD_NOT_ALLOWED",
+                        "UPSTREAM_RATE_LIMITED",
+                        "UPSTREAM_TIMEOUT",
+                        "UPSTREAM_ERROR",
+                        "UPSTREAM_UNAVAILABLE",
+                        "DEPENDENCY_NOT_CONFIGURED",
+                        "INTERNAL"
+                      ]
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "details": {
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    },
+                    "request_id": {
+                      "type": "string"
+                    },
+                    "api_version": {
+                      "type": "string"
+                    },
+                    "docs": {
+                      "type": "string"
+                    },
+                    "generated_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "disclaimer": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code",
+                    "status",
+                    "request_id"
+                  ]
+                },
+                "example": {
+                  "error": "That address is not a readable ERC-20 token on chain 4663.",
+                  "code": "NOT_FOUND",
+                  "status": 404,
+                  "details": {
+                    "address": "0x0000000000000000000000000000000000000000"
+                  },
+                  "request_id": "req_9f2c1a4b7e",
+                  "api_version": "1.3.0",
+                  "docs": "https://api.oracle4663.com/docs",
+                  "generated_at": "2026-07-22T12:00:00.000Z",
+                  "disclaimer": "Analytics only -- not financial advice. Derived from public Blockscout data for Robinhood Chain (id 4663). Unofficial; not affiliated with Robinhood Markets. Market-structure assessment, NOT a smart-contract security audit."
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Upstream data provider timed out.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable code.",
+                      "enum": [
+                        "INVALID_ADDRESS",
+                        "INVALID_PARAMETER",
+                        "NOT_FOUND",
+                        "UNKNOWN_ENDPOINT",
+                        "METHOD_NOT_ALLOWED",
+                        "UPSTREAM_RATE_LIMITED",
+                        "UPSTREAM_TIMEOUT",
+                        "UPSTREAM_ERROR",
+                        "UPSTREAM_UNAVAILABLE",
+                        "DEPENDENCY_NOT_CONFIGURED",
+                        "INTERNAL"
+                      ]
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "details": {
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    },
+                    "request_id": {
+                      "type": "string"
+                    },
+                    "api_version": {
+                      "type": "string"
+                    },
+                    "docs": {
+                      "type": "string"
+                    },
+                    "generated_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "disclaimer": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code",
+                    "status",
+                    "request_id"
+                  ]
+                },
+                "example": {
+                  "error": "That address is not a readable ERC-20 token on chain 4663.",
+                  "code": "NOT_FOUND",
+                  "status": 404,
+                  "details": {
+                    "address": "0x0000000000000000000000000000000000000000"
+                  },
+                  "request_id": "req_9f2c1a4b7e",
+                  "api_version": "1.3.0",
+                  "docs": "https://api.oracle4663.com/docs",
+                  "generated_at": "2026-07-22T12:00:00.000Z",
+                  "disclaimer": "Analytics only -- not financial advice. Derived from public Blockscout data for Robinhood Chain (id 4663). Unofficial; not affiliated with Robinhood Markets. Market-structure assessment, NOT a smart-contract security audit."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/wallet/{address}": {
+      "get": {
+        "tags": [
+          "wallet"
+        ],
+        "operationId": "getWallet",
+        "summary": "ERC-20 portfolio valuation",
+        "description": "Paginated ERC-20 positions. `known_value_usd` counts only positions with a known price and is a FLOOR, not a net worth. Native asset, NFTs and LP positions are excluded.",
+        "parameters": [
+          {
+            "name": "address",
+            "in": "path",
+            "required": true,
+            "description": "Contract or wallet address, 0x + 40 hex characters. Case-insensitive.",
+            "schema": {
+              "type": "string",
+              "pattern": "^0x[0-9a-fA-F]{40}$"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Positions per page.",
+            "schema": {
+              "type": "integer",
+              "default": 50,
+              "minimum": 1,
+              "maximum": 500
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "Opaque offset cursor from `pagination.next_cursor`.",
+            "schema": {
+              "type": "string",
+              "default": "0"
+            }
+          },
+          {
+            "name": "include_unpriced",
+            "in": "query",
+            "description": "Include positions with no known price. Default true.",
+            "schema": {
+              "type": "boolean",
+              "default": true
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Wallet positions.",
+            "headers": {
+              "ETag": {
+                "description": "Strong-ish validator. Send back as If-None-Match for a 304.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Request-Id": {
+                "description": "Echoed in errors for support.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Cache": {
+                "description": "hit | miss | stale | revalidating",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Rate limit policy descriptor.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid address or parameter.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable code.",
+                      "enum": [
+                        "INVALID_ADDRESS",
+                        "INVALID_PARAMETER",
+                        "NOT_FOUND",
+                        "UNKNOWN_ENDPOINT",
+                        "METHOD_NOT_ALLOWED",
+                        "UPSTREAM_RATE_LIMITED",
+                        "UPSTREAM_TIMEOUT",
+                        "UPSTREAM_ERROR",
+                        "UPSTREAM_UNAVAILABLE",
+                        "DEPENDENCY_NOT_CONFIGURED",
+                        "INTERNAL"
+                      ]
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "details": {
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    },
+                    "request_id": {
+                      "type": "string"
+                    },
+                    "api_version": {
+                      "type": "string"
+                    },
+                    "docs": {
+                      "type": "string"
+                    },
+                    "generated_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "disclaimer": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code",
+                    "status",
+                    "request_id"
+                  ]
+                },
+                "example": {
+                  "error": "That address is not a readable ERC-20 token on chain 4663.",
+                  "code": "NOT_FOUND",
+                  "status": 404,
+                  "details": {
+                    "address": "0x0000000000000000000000000000000000000000"
+                  },
+                  "request_id": "req_9f2c1a4b7e",
+                  "api_version": "1.3.0",
+                  "docs": "https://api.oracle4663.com/docs",
+                  "generated_at": "2026-07-22T12:00:00.000Z",
+                  "disclaimer": "Analytics only -- not financial advice. Derived from public Blockscout data for Robinhood Chain (id 4663). Unofficial; not affiliated with Robinhood Markets. Market-structure assessment, NOT a smart-contract security audit."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Address, token or endpoint not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable code.",
+                      "enum": [
+                        "INVALID_ADDRESS",
+                        "INVALID_PARAMETER",
+                        "NOT_FOUND",
+                        "UNKNOWN_ENDPOINT",
+                        "METHOD_NOT_ALLOWED",
+                        "UPSTREAM_RATE_LIMITED",
+                        "UPSTREAM_TIMEOUT",
+                        "UPSTREAM_ERROR",
+                        "UPSTREAM_UNAVAILABLE",
+                        "DEPENDENCY_NOT_CONFIGURED",
+                        "INTERNAL"
+                      ]
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "details": {
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    },
+                    "request_id": {
+                      "type": "string"
+                    },
+                    "api_version": {
+                      "type": "string"
+                    },
+                    "docs": {
+                      "type": "string"
+                    },
+                    "generated_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "disclaimer": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code",
+                    "status",
+                    "request_id"
+                  ]
+                },
+                "example": {
+                  "error": "That address is not a readable ERC-20 token on chain 4663.",
+                  "code": "NOT_FOUND",
+                  "status": 404,
+                  "details": {
+                    "address": "0x0000000000000000000000000000000000000000"
+                  },
+                  "request_id": "req_9f2c1a4b7e",
+                  "api_version": "1.3.0",
+                  "docs": "https://api.oracle4663.com/docs",
+                  "generated_at": "2026-07-22T12:00:00.000Z",
+                  "disclaimer": "Analytics only -- not financial advice. Derived from public Blockscout data for Robinhood Chain (id 4663). Unofficial; not affiliated with Robinhood Markets. Market-structure assessment, NOT a smart-contract security audit."
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Method not allowed. Only GET and OPTIONS are supported.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable code.",
+                      "enum": [
+                        "INVALID_ADDRESS",
+                        "INVALID_PARAMETER",
+                        "NOT_FOUND",
+                        "UNKNOWN_ENDPOINT",
+                        "METHOD_NOT_ALLOWED",
+                        "UPSTREAM_RATE_LIMITED",
+                        "UPSTREAM_TIMEOUT",
+                        "UPSTREAM_ERROR",
+                        "UPSTREAM_UNAVAILABLE",
+                        "DEPENDENCY_NOT_CONFIGURED",
+                        "INTERNAL"
+                      ]
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "details": {
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    },
+                    "request_id": {
+                      "type": "string"
+                    },
+                    "api_version": {
+                      "type": "string"
+                    },
+                    "docs": {
+                      "type": "string"
+                    },
+                    "generated_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "disclaimer": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code",
+                    "status",
+                    "request_id"
+                  ]
+                },
+                "example": {
+                  "error": "That address is not a readable ERC-20 token on chain 4663.",
+                  "code": "NOT_FOUND",
+                  "status": 404,
+                  "details": {
+                    "address": "0x0000000000000000000000000000000000000000"
+                  },
+                  "request_id": "req_9f2c1a4b7e",
+                  "api_version": "1.3.0",
+                  "docs": "https://api.oracle4663.com/docs",
+                  "generated_at": "2026-07-22T12:00:00.000Z",
+                  "disclaimer": "Analytics only -- not financial advice. Derived from public Blockscout data for Robinhood Chain (id 4663). Unofficial; not affiliated with Robinhood Markets. Market-structure assessment, NOT a smart-contract security audit."
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Upstream data provider returned an error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable code.",
+                      "enum": [
+                        "INVALID_ADDRESS",
+                        "INVALID_PARAMETER",
+                        "NOT_FOUND",
+                        "UNKNOWN_ENDPOINT",
+                        "METHOD_NOT_ALLOWED",
+                        "UPSTREAM_RATE_LIMITED",
+                        "UPSTREAM_TIMEOUT",
+                        "UPSTREAM_ERROR",
+                        "UPSTREAM_UNAVAILABLE",
+                        "DEPENDENCY_NOT_CONFIGURED",
+                        "INTERNAL"
+                      ]
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "details": {
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    },
+                    "request_id": {
+                      "type": "string"
+                    },
+                    "api_version": {
+                      "type": "string"
+                    },
+                    "docs": {
+                      "type": "string"
+                    },
+                    "generated_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "disclaimer": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code",
+                    "status",
+                    "request_id"
+                  ]
+                },
+                "example": {
+                  "error": "That address is not a readable ERC-20 token on chain 4663.",
+                  "code": "NOT_FOUND",
+                  "status": 404,
+                  "details": {
+                    "address": "0x0000000000000000000000000000000000000000"
+                  },
+                  "request_id": "req_9f2c1a4b7e",
+                  "api_version": "1.3.0",
+                  "docs": "https://api.oracle4663.com/docs",
+                  "generated_at": "2026-07-22T12:00:00.000Z",
+                  "disclaimer": "Analytics only -- not financial advice. Derived from public Blockscout data for Robinhood Chain (id 4663). Unofficial; not affiliated with Robinhood Markets. Market-structure assessment, NOT a smart-contract security audit."
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Upstream data provider unavailable or rate limiting.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable code.",
+                      "enum": [
+                        "INVALID_ADDRESS",
+                        "INVALID_PARAMETER",
+                        "NOT_FOUND",
+                        "UNKNOWN_ENDPOINT",
+                        "METHOD_NOT_ALLOWED",
+                        "UPSTREAM_RATE_LIMITED",
+                        "UPSTREAM_TIMEOUT",
+                        "UPSTREAM_ERROR",
+                        "UPSTREAM_UNAVAILABLE",
+                        "DEPENDENCY_NOT_CONFIGURED",
+                        "INTERNAL"
+                      ]
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "details": {
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    },
+                    "request_id": {
+                      "type": "string"
+                    },
+                    "api_version": {
+                      "type": "string"
+                    },
+                    "docs": {
+                      "type": "string"
+                    },
+                    "generated_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "disclaimer": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code",
+                    "status",
+                    "request_id"
+                  ]
+                },
+                "example": {
+                  "error": "That address is not a readable ERC-20 token on chain 4663.",
+                  "code": "NOT_FOUND",
+                  "status": 404,
+                  "details": {
+                    "address": "0x0000000000000000000000000000000000000000"
+                  },
+                  "request_id": "req_9f2c1a4b7e",
+                  "api_version": "1.3.0",
+                  "docs": "https://api.oracle4663.com/docs",
+                  "generated_at": "2026-07-22T12:00:00.000Z",
+                  "disclaimer": "Analytics only -- not financial advice. Derived from public Blockscout data for Robinhood Chain (id 4663). Unofficial; not affiliated with Robinhood Markets. Market-structure assessment, NOT a smart-contract security audit."
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Upstream data provider timed out.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable code.",
+                      "enum": [
+                        "INVALID_ADDRESS",
+                        "INVALID_PARAMETER",
+                        "NOT_FOUND",
+                        "UNKNOWN_ENDPOINT",
+                        "METHOD_NOT_ALLOWED",
+                        "UPSTREAM_RATE_LIMITED",
+                        "UPSTREAM_TIMEOUT",
+                        "UPSTREAM_ERROR",
+                        "UPSTREAM_UNAVAILABLE",
+                        "DEPENDENCY_NOT_CONFIGURED",
+                        "INTERNAL"
+                      ]
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "details": {
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    },
+                    "request_id": {
+                      "type": "string"
+                    },
+                    "api_version": {
+                      "type": "string"
+                    },
+                    "docs": {
+                      "type": "string"
+                    },
+                    "generated_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "disclaimer": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code",
+                    "status",
+                    "request_id"
+                  ]
+                },
+                "example": {
+                  "error": "That address is not a readable ERC-20 token on chain 4663.",
+                  "code": "NOT_FOUND",
+                  "status": 404,
+                  "details": {
+                    "address": "0x0000000000000000000000000000000000000000"
+                  },
+                  "request_id": "req_9f2c1a4b7e",
+                  "api_version": "1.3.0",
+                  "docs": "https://api.oracle4663.com/docs",
+                  "generated_at": "2026-07-22T12:00:00.000Z",
+                  "disclaimer": "Analytics only -- not financial advice. Derived from public Blockscout data for Robinhood Chain (id 4663). Unofficial; not affiliated with Robinhood Markets. Market-structure assessment, NOT a smart-contract security audit."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tape": {
+      "get": {
+        "tags": [
+          "chain"
+        ],
+        "operationId": "getTape",
+        "summary": "USD-valued whale tape",
+        "description": "Chain-wide ERC-20 movements in the covered window. Multi-hop routes are collapsed to one row per transaction. Check `window.scan_complete` before treating an empty result as a quiet chain.",
+        "parameters": [
+          {
+            "name": "min_usd",
+            "in": "query",
+            "description": "Minimum USD value. Unpriced transfers are excluded when > 0.",
+            "schema": {
+              "type": "number",
+              "default": 0,
+              "minimum": 0
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 50,
+              "minimum": 1,
+              "maximum": 200
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "default": "0"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Whale tape.",
+            "headers": {
+              "ETag": {
+                "description": "Strong-ish validator. Send back as If-None-Match for a 304.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Request-Id": {
+                "description": "Echoed in errors for support.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Cache": {
+                "description": "hit | miss | stale | revalidating",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Rate limit policy descriptor.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid address or parameter.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable code.",
+                      "enum": [
+                        "INVALID_ADDRESS",
+                        "INVALID_PARAMETER",
+                        "NOT_FOUND",
+                        "UNKNOWN_ENDPOINT",
+                        "METHOD_NOT_ALLOWED",
+                        "UPSTREAM_RATE_LIMITED",
+                        "UPSTREAM_TIMEOUT",
+                        "UPSTREAM_ERROR",
+                        "UPSTREAM_UNAVAILABLE",
+                        "DEPENDENCY_NOT_CONFIGURED",
+                        "INTERNAL"
+                      ]
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "details": {
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    },
+                    "request_id": {
+                      "type": "string"
+                    },
+                    "api_version": {
+                      "type": "string"
+                    },
+                    "docs": {
+                      "type": "string"
+                    },
+                    "generated_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "disclaimer": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code",
+                    "status",
+                    "request_id"
+                  ]
+                },
+                "example": {
+                  "error": "That address is not a readable ERC-20 token on chain 4663.",
+                  "code": "NOT_FOUND",
+                  "status": 404,
+                  "details": {
+                    "address": "0x0000000000000000000000000000000000000000"
+                  },
+                  "request_id": "req_9f2c1a4b7e",
+                  "api_version": "1.3.0",
+                  "docs": "https://api.oracle4663.com/docs",
+                  "generated_at": "2026-07-22T12:00:00.000Z",
+                  "disclaimer": "Analytics only -- not financial advice. Derived from public Blockscout data for Robinhood Chain (id 4663). Unofficial; not affiliated with Robinhood Markets. Market-structure assessment, NOT a smart-contract security audit."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Address, token or endpoint not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable code.",
+                      "enum": [
+                        "INVALID_ADDRESS",
+                        "INVALID_PARAMETER",
+                        "NOT_FOUND",
+                        "UNKNOWN_ENDPOINT",
+                        "METHOD_NOT_ALLOWED",
+                        "UPSTREAM_RATE_LIMITED",
+                        "UPSTREAM_TIMEOUT",
+                        "UPSTREAM_ERROR",
+                        "UPSTREAM_UNAVAILABLE",
+                        "DEPENDENCY_NOT_CONFIGURED",
+                        "INTERNAL"
+                      ]
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "details": {
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    },
+                    "request_id": {
+                      "type": "string"
+                    },
+                    "api_version": {
+                      "type": "string"
+                    },
+                    "docs": {
+                      "type": "string"
+                    },
+                    "generated_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "disclaimer": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code",
+                    "status",
+                    "request_id"
+                  ]
+                },
+                "example": {
+                  "error": "That address is not a readable ERC-20 token on chain 4663.",
+                  "code": "NOT_FOUND",
+                  "status": 404,
+                  "details": {
+                    "address": "0x0000000000000000000000000000000000000000"
+                  },
+                  "request_id": "req_9f2c1a4b7e",
+                  "api_version": "1.3.0",
+                  "docs": "https://api.oracle4663.com/docs",
+                  "generated_at": "2026-07-22T12:00:00.000Z",
+                  "disclaimer": "Analytics only -- not financial advice. Derived from public Blockscout data for Robinhood Chain (id 4663). Unofficial; not affiliated with Robinhood Markets. Market-structure assessment, NOT a smart-contract security audit."
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Method not allowed. Only GET and OPTIONS are supported.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable code.",
+                      "enum": [
+                        "INVALID_ADDRESS",
+                        "INVALID_PARAMETER",
+                        "NOT_FOUND",
+                        "UNKNOWN_ENDPOINT",
+                        "METHOD_NOT_ALLOWED",
+                        "UPSTREAM_RATE_LIMITED",
+                        "UPSTREAM_TIMEOUT",
+                        "UPSTREAM_ERROR",
+                        "UPSTREAM_UNAVAILABLE",
+                        "DEPENDENCY_NOT_CONFIGURED",
+                        "INTERNAL"
+                      ]
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "details": {
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    },
+                    "request_id": {
+                      "type": "string"
+                    },
+                    "api_version": {
+                      "type": "string"
+                    },
+                    "docs": {
+                      "type": "string"
+                    },
+                    "generated_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "disclaimer": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code",
+                    "status",
+                    "request_id"
+                  ]
+                },
+                "example": {
+                  "error": "That address is not a readable ERC-20 token on chain 4663.",
+                  "code": "NOT_FOUND",
+                  "status": 404,
+                  "details": {
+                    "address": "0x0000000000000000000000000000000000000000"
+                  },
+                  "request_id": "req_9f2c1a4b7e",
+                  "api_version": "1.3.0",
+                  "docs": "https://api.oracle4663.com/docs",
+                  "generated_at": "2026-07-22T12:00:00.000Z",
+                  "disclaimer": "Analytics only -- not financial advice. Derived from public Blockscout data for Robinhood Chain (id 4663). Unofficial; not affiliated with Robinhood Markets. Market-structure assessment, NOT a smart-contract security audit."
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Upstream data provider returned an error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable code.",
+                      "enum": [
+                        "INVALID_ADDRESS",
+                        "INVALID_PARAMETER",
+                        "NOT_FOUND",
+                        "UNKNOWN_ENDPOINT",
+                        "METHOD_NOT_ALLOWED",
+                        "UPSTREAM_RATE_LIMITED",
+                        "UPSTREAM_TIMEOUT",
+                        "UPSTREAM_ERROR",
+                        "UPSTREAM_UNAVAILABLE",
+                        "DEPENDENCY_NOT_CONFIGURED",
+                        "INTERNAL"
+                      ]
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "details": {
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    },
+                    "request_id": {
+                      "type": "string"
+                    },
+                    "api_version": {
+                      "type": "string"
+                    },
+                    "docs": {
+                      "type": "string"
+                    },
+                    "generated_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "disclaimer": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code",
+                    "status",
+                    "request_id"
+                  ]
+                },
+                "example": {
+                  "error": "That address is not a readable ERC-20 token on chain 4663.",
+                  "code": "NOT_FOUND",
+                  "status": 404,
+                  "details": {
+                    "address": "0x0000000000000000000000000000000000000000"
+                  },
+                  "request_id": "req_9f2c1a4b7e",
+                  "api_version": "1.3.0",
+                  "docs": "https://api.oracle4663.com/docs",
+                  "generated_at": "2026-07-22T12:00:00.000Z",
+                  "disclaimer": "Analytics only -- not financial advice. Derived from public Blockscout data for Robinhood Chain (id 4663). Unofficial; not affiliated with Robinhood Markets. Market-structure assessment, NOT a smart-contract security audit."
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Upstream data provider unavailable or rate limiting.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable code.",
+                      "enum": [
+                        "INVALID_ADDRESS",
+                        "INVALID_PARAMETER",
+                        "NOT_FOUND",
+                        "UNKNOWN_ENDPOINT",
+                        "METHOD_NOT_ALLOWED",
+                        "UPSTREAM_RATE_LIMITED",
+                        "UPSTREAM_TIMEOUT",
+                        "UPSTREAM_ERROR",
+                        "UPSTREAM_UNAVAILABLE",
+                        "DEPENDENCY_NOT_CONFIGURED",
+                        "INTERNAL"
+                      ]
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "details": {
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    },
+                    "request_id": {
+                      "type": "string"
+                    },
+                    "api_version": {
+                      "type": "string"
+                    },
+                    "docs": {
+                      "type": "string"
+                    },
+                    "generated_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "disclaimer": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code",
+                    "status",
+                    "request_id"
+                  ]
+                },
+                "example": {
+                  "error": "That address is not a readable ERC-20 token on chain 4663.",
+                  "code": "NOT_FOUND",
+                  "status": 404,
+                  "details": {
+                    "address": "0x0000000000000000000000000000000000000000"
+                  },
+                  "request_id": "req_9f2c1a4b7e",
+                  "api_version": "1.3.0",
+                  "docs": "https://api.oracle4663.com/docs",
+                  "generated_at": "2026-07-22T12:00:00.000Z",
+                  "disclaimer": "Analytics only -- not financial advice. Derived from public Blockscout data for Robinhood Chain (id 4663). Unofficial; not affiliated with Robinhood Markets. Market-structure assessment, NOT a smart-contract security audit."
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Upstream data provider timed out.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable code.",
+                      "enum": [
+                        "INVALID_ADDRESS",
+                        "INVALID_PARAMETER",
+                        "NOT_FOUND",
+                        "UNKNOWN_ENDPOINT",
+                        "METHOD_NOT_ALLOWED",
+                        "UPSTREAM_RATE_LIMITED",
+                        "UPSTREAM_TIMEOUT",
+                        "UPSTREAM_ERROR",
+                        "UPSTREAM_UNAVAILABLE",
+                        "DEPENDENCY_NOT_CONFIGURED",
+                        "INTERNAL"
+                      ]
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "details": {
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    },
+                    "request_id": {
+                      "type": "string"
+                    },
+                    "api_version": {
+                      "type": "string"
+                    },
+                    "docs": {
+                      "type": "string"
+                    },
+                    "generated_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "disclaimer": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code",
+                    "status",
+                    "request_id"
+                  ]
+                },
+                "example": {
+                  "error": "That address is not a readable ERC-20 token on chain 4663.",
+                  "code": "NOT_FOUND",
+                  "status": 404,
+                  "details": {
+                    "address": "0x0000000000000000000000000000000000000000"
+                  },
+                  "request_id": "req_9f2c1a4b7e",
+                  "api_version": "1.3.0",
+                  "docs": "https://api.oracle4663.com/docs",
+                  "generated_at": "2026-07-22T12:00:00.000Z",
+                  "disclaimer": "Analytics only -- not financial advice. Derived from public Blockscout data for Robinhood Chain (id 4663). Unofficial; not affiliated with Robinhood Markets. Market-structure assessment, NOT a smart-contract security audit."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/launchpad/{address}": {
+      "get": {
+        "tags": [
+          "token"
+        ],
+        "operationId": "getLaunchpadTrace",
+        "summary": "Deployer and contract-class trace",
+        "description": "Deployer, contract class and launchpad attribution with an explicit `attribution_status` of INFERRED, INSUFFICIENT_EVIDENCE or UNKNOWN.",
+        "parameters": [
+          {
+            "name": "address",
+            "in": "path",
+            "required": true,
+            "description": "Contract or wallet address, 0x + 40 hex characters. Case-insensitive.",
+            "schema": {
+              "type": "string",
+              "pattern": "^0x[0-9a-fA-F]{40}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Launchpad trace.",
+            "headers": {
+              "ETag": {
+                "description": "Strong-ish validator. Send back as If-None-Match for a 304.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Request-Id": {
+                "description": "Echoed in errors for support.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Cache": {
+                "description": "hit | miss | stale | revalidating",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Rate limit policy descriptor.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid address or parameter.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable code.",
+                      "enum": [
+                        "INVALID_ADDRESS",
+                        "INVALID_PARAMETER",
+                        "NOT_FOUND",
+                        "UNKNOWN_ENDPOINT",
+                        "METHOD_NOT_ALLOWED",
+                        "UPSTREAM_RATE_LIMITED",
+                        "UPSTREAM_TIMEOUT",
+                        "UPSTREAM_ERROR",
+                        "UPSTREAM_UNAVAILABLE",
+                        "DEPENDENCY_NOT_CONFIGURED",
+                        "INTERNAL"
+                      ]
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "details": {
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    },
+                    "request_id": {
+                      "type": "string"
+                    },
+                    "api_version": {
+                      "type": "string"
+                    },
+                    "docs": {
+                      "type": "string"
+                    },
+                    "generated_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "disclaimer": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code",
+                    "status",
+                    "request_id"
+                  ]
+                },
+                "example": {
+                  "error": "That address is not a readable ERC-20 token on chain 4663.",
+                  "code": "NOT_FOUND",
+                  "status": 404,
+                  "details": {
+                    "address": "0x0000000000000000000000000000000000000000"
+                  },
+                  "request_id": "req_9f2c1a4b7e",
+                  "api_version": "1.3.0",
+                  "docs": "https://api.oracle4663.com/docs",
+                  "generated_at": "2026-07-22T12:00:00.000Z",
+                  "disclaimer": "Analytics only -- not financial advice. Derived from public Blockscout data for Robinhood Chain (id 4663). Unofficial; not affiliated with Robinhood Markets. Market-structure assessment, NOT a smart-contract security audit."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Address, token or endpoint not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable code.",
+                      "enum": [
+                        "INVALID_ADDRESS",
+                        "INVALID_PARAMETER",
+                        "NOT_FOUND",
+                        "UNKNOWN_ENDPOINT",
+                        "METHOD_NOT_ALLOWED",
+                        "UPSTREAM_RATE_LIMITED",
+                        "UPSTREAM_TIMEOUT",
+                        "UPSTREAM_ERROR",
+                        "UPSTREAM_UNAVAILABLE",
+                        "DEPENDENCY_NOT_CONFIGURED",
+                        "INTERNAL"
+                      ]
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "details": {
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    },
+                    "request_id": {
+                      "type": "string"
+                    },
+                    "api_version": {
+                      "type": "string"
+                    },
+                    "docs": {
+                      "type": "string"
+                    },
+                    "generated_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "disclaimer": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code",
+                    "status",
+                    "request_id"
+                  ]
+                },
+                "example": {
+                  "error": "That address is not a readable ERC-20 token on chain 4663.",
+                  "code": "NOT_FOUND",
+                  "status": 404,
+                  "details": {
+                    "address": "0x0000000000000000000000000000000000000000"
+                  },
+                  "request_id": "req_9f2c1a4b7e",
+                  "api_version": "1.3.0",
+                  "docs": "https://api.oracle4663.com/docs",
+                  "generated_at": "2026-07-22T12:00:00.000Z",
+                  "disclaimer": "Analytics only -- not financial advice. Derived from public Blockscout data for Robinhood Chain (id 4663). Unofficial; not affiliated with Robinhood Markets. Market-structure assessment, NOT a smart-contract security audit."
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Method not allowed. Only GET and OPTIONS are supported.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable code.",
+                      "enum": [
+                        "INVALID_ADDRESS",
+                        "INVALID_PARAMETER",
+                        "NOT_FOUND",
+                        "UNKNOWN_ENDPOINT",
+                        "METHOD_NOT_ALLOWED",
+                        "UPSTREAM_RATE_LIMITED",
+                        "UPSTREAM_TIMEOUT",
+                        "UPSTREAM_ERROR",
+                        "UPSTREAM_UNAVAILABLE",
+                        "DEPENDENCY_NOT_CONFIGURED",
+                        "INTERNAL"
+                      ]
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "details": {
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    },
+                    "request_id": {
+                      "type": "string"
+                    },
+                    "api_version": {
+                      "type": "string"
+                    },
+                    "docs": {
+                      "type": "string"
+                    },
+                    "generated_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "disclaimer": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code",
+                    "status",
+                    "request_id"
+                  ]
+                },
+                "example": {
+                  "error": "That address is not a readable ERC-20 token on chain 4663.",
+                  "code": "NOT_FOUND",
+                  "status": 404,
+                  "details": {
+                    "address": "0x0000000000000000000000000000000000000000"
+                  },
+                  "request_id": "req_9f2c1a4b7e",
+                  "api_version": "1.3.0",
+                  "docs": "https://api.oracle4663.com/docs",
+                  "generated_at": "2026-07-22T12:00:00.000Z",
+                  "disclaimer": "Analytics only -- not financial advice. Derived from public Blockscout data for Robinhood Chain (id 4663). Unofficial; not affiliated with Robinhood Markets. Market-structure assessment, NOT a smart-contract security audit."
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Upstream data provider returned an error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable code.",
+                      "enum": [
+                        "INVALID_ADDRESS",
+                        "INVALID_PARAMETER",
+                        "NOT_FOUND",
+                        "UNKNOWN_ENDPOINT",
+                        "METHOD_NOT_ALLOWED",
+                        "UPSTREAM_RATE_LIMITED",
+                        "UPSTREAM_TIMEOUT",
+                        "UPSTREAM_ERROR",
+                        "UPSTREAM_UNAVAILABLE",
+                        "DEPENDENCY_NOT_CONFIGURED",
+                        "INTERNAL"
+                      ]
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "details": {
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    },
+                    "request_id": {
+                      "type": "string"
+                    },
+                    "api_version": {
+                      "type": "string"
+                    },
+                    "docs": {
+                      "type": "string"
+                    },
+                    "generated_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "disclaimer": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code",
+                    "status",
+                    "request_id"
+                  ]
+                },
+                "example": {
+                  "error": "That address is not a readable ERC-20 token on chain 4663.",
+                  "code": "NOT_FOUND",
+                  "status": 404,
+                  "details": {
+                    "address": "0x0000000000000000000000000000000000000000"
+                  },
+                  "request_id": "req_9f2c1a4b7e",
+                  "api_version": "1.3.0",
+                  "docs": "https://api.oracle4663.com/docs",
+                  "generated_at": "2026-07-22T12:00:00.000Z",
+                  "disclaimer": "Analytics only -- not financial advice. Derived from public Blockscout data for Robinhood Chain (id 4663). Unofficial; not affiliated with Robinhood Markets. Market-structure assessment, NOT a smart-contract security audit."
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Upstream data provider unavailable or rate limiting.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable code.",
+                      "enum": [
+                        "INVALID_ADDRESS",
+                        "INVALID_PARAMETER",
+                        "NOT_FOUND",
+                        "UNKNOWN_ENDPOINT",
+                        "METHOD_NOT_ALLOWED",
+                        "UPSTREAM_RATE_LIMITED",
+                        "UPSTREAM_TIMEOUT",
+                        "UPSTREAM_ERROR",
+                        "UPSTREAM_UNAVAILABLE",
+                        "DEPENDENCY_NOT_CONFIGURED",
+                        "INTERNAL"
+                      ]
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "details": {
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    },
+                    "request_id": {
+                      "type": "string"
+                    },
+                    "api_version": {
+                      "type": "string"
+                    },
+                    "docs": {
+                      "type": "string"
+                    },
+                    "generated_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "disclaimer": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code",
+                    "status",
+                    "request_id"
+                  ]
+                },
+                "example": {
+                  "error": "That address is not a readable ERC-20 token on chain 4663.",
+                  "code": "NOT_FOUND",
+                  "status": 404,
+                  "details": {
+                    "address": "0x0000000000000000000000000000000000000000"
+                  },
+                  "request_id": "req_9f2c1a4b7e",
+                  "api_version": "1.3.0",
+                  "docs": "https://api.oracle4663.com/docs",
+                  "generated_at": "2026-07-22T12:00:00.000Z",
+                  "disclaimer": "Analytics only -- not financial advice. Derived from public Blockscout data for Robinhood Chain (id 4663). Unofficial; not affiliated with Robinhood Markets. Market-structure assessment, NOT a smart-contract security audit."
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Upstream data provider timed out.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable code.",
+                      "enum": [
+                        "INVALID_ADDRESS",
+                        "INVALID_PARAMETER",
+                        "NOT_FOUND",
+                        "UNKNOWN_ENDPOINT",
+                        "METHOD_NOT_ALLOWED",
+                        "UPSTREAM_RATE_LIMITED",
+                        "UPSTREAM_TIMEOUT",
+                        "UPSTREAM_ERROR",
+                        "UPSTREAM_UNAVAILABLE",
+                        "DEPENDENCY_NOT_CONFIGURED",
+                        "INTERNAL"
+                      ]
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "details": {
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    },
+                    "request_id": {
+                      "type": "string"
+                    },
+                    "api_version": {
+                      "type": "string"
+                    },
+                    "docs": {
+                      "type": "string"
+                    },
+                    "generated_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "disclaimer": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code",
+                    "status",
+                    "request_id"
+                  ]
+                },
+                "example": {
+                  "error": "That address is not a readable ERC-20 token on chain 4663.",
+                  "code": "NOT_FOUND",
+                  "status": 404,
+                  "details": {
+                    "address": "0x0000000000000000000000000000000000000000"
+                  },
+                  "request_id": "req_9f2c1a4b7e",
+                  "api_version": "1.3.0",
+                  "docs": "https://api.oracle4663.com/docs",
+                  "generated_at": "2026-07-22T12:00:00.000Z",
+                  "disclaimer": "Analytics only -- not financial advice. Derived from public Blockscout data for Robinhood Chain (id 4663). Unofficial; not affiliated with Robinhood Markets. Market-structure assessment, NOT a smart-contract security audit."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/openapi.json": {
+      "get": {
+        "tags": [
+          "meta"
+        ],
+        "operationId": "getOpenApi",
+        "summary": "This specification",
+        "responses": {
+          "200": {
+            "description": "OpenAPI document.",
+            "headers": {
+              "ETag": {
+                "description": "Strong-ish validator. Send back as If-None-Match for a 304.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Request-Id": {
+                "description": "Echoed in errors for support.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Cache": {
+                "description": "hit | miss | stale | revalidating",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Rate limit policy descriptor.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/docs": {
+      "get": {
+        "tags": [
+          "meta"
+        ],
+        "operationId": "getDocs",
+        "summary": "Human-readable documentation",
+        "responses": {
+          "200": {
+            "description": "HTML documentation.",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/methodology": {
+      "get": {
+        "tags": [
+          "meta"
+        ],
+        "operationId": "getMethodology",
+        "summary": "Risk and classification methodology",
+        "responses": {
+          "200": {
+            "description": "HTML methodology.",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string",
+            "description": "Human-readable message."
+          },
+          "code": {
+            "type": "string",
+            "description": "Stable machine-readable code.",
+            "enum": [
+              "INVALID_ADDRESS",
+              "INVALID_PARAMETER",
+              "NOT_FOUND",
+              "UNKNOWN_ENDPOINT",
+              "METHOD_NOT_ALLOWED",
+              "UPSTREAM_RATE_LIMITED",
+              "UPSTREAM_TIMEOUT",
+              "UPSTREAM_ERROR",
+              "UPSTREAM_UNAVAILABLE",
+              "DEPENDENCY_NOT_CONFIGURED",
+              "INTERNAL"
+            ]
+          },
+          "status": {
+            "type": "integer"
+          },
+          "details": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "request_id": {
+            "type": "string"
+          },
+          "api_version": {
+            "type": "string"
+          },
+          "docs": {
+            "type": "string"
+          },
+          "generated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "disclaimer": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "error",
+          "code",
+          "status",
+          "request_id"
+        ]
+      }
+    }
+  },
+  "externalDocs": {
+    "description": "Methodology",
+    "url": "https://api.oracle4663.com/methodology"
+  }
+}

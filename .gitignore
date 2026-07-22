@@ -1,0 +1,5 @@
+.env
+node_modules/
+jobs.ndjson
+*.log
+.DS_Store

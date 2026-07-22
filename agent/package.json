@@ -1,0 +1,21 @@
+{
+  "name": "oracle4663-acp-agent",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "ORACLE-4663 seller agent for the Virtuals Agent Commerce Protocol",
+  "main": "agent.js",
+  "scripts": {
+    "start": "node agent.js",
+    "dry": "ACP_DRY_RUN=1 node agent.js",
+    "test": "node agent_test.mjs",
+    "revenue": "node ledger.js"
+  },
+  "dependencies": {
+    "@virtuals-protocol/acp-node-v2": "^2.0.0",
+    "@account-kit/infra": "^4.0.0",
+    "viem": "^2.21.0",
+    "dotenv": "^16.4.5"
+  },
+  "engines": { "node": ">=20" }
+}
