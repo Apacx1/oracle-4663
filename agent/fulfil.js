@@ -168,11 +168,11 @@ export async function fulfil(offeringName, requirement, { fetchImpl = fetch } = 
   const started = Date.now();
   let payload;
 
-  if (offeringName === "Token Dossier") {
+  if (offeringName === "token_dossier") {
     payload = tokenDeliverable(await getJson(offering.endpoint(requirement), fetchImpl));
-  } else if (offeringName === "Wallet X-Ray") {
+  } else if (offeringName === "wallet_xray") {
     payload = walletDeliverable(await getJson(offering.endpoint(requirement), fetchImpl));
-  } else if (offeringName === "Chain Pulse") {
+  } else if (offeringName === "chain_pulse") {
     const [tape, overview] = await Promise.all([
       getJson(offering.endpoint(requirement), fetchImpl),
       getJson(offering.extraEndpoint(), fetchImpl),

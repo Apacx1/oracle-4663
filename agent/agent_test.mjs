@@ -12,7 +12,7 @@ const check = (n, c, e) => {
 const section = n => console.log("\n" + n);
 
 const TOKEN = "0x020bfC650A365f8BB26819deAAbF3E21291018b4";
-const WALLET = "0x1111111111111111111111111111111111111111";
+const WALLET = "0x2dBAf98620aC5Bbe3441f756fEfF82702D095b1a";
 
 // ---- real-shaped API fixtures (trimmed from live responses) ----
 const tokenRes = {
@@ -112,41 +112,41 @@ section("offering definitions");
       /not financial advice/i.test(o.description));
   }
   check("prices are the agreed tiers",
-    OFFERINGS["Token Dossier"].price_usdc === 0.50 &&
-    OFFERINGS["Wallet X-Ray"].price_usdc === 0.30 &&
-    OFFERINGS["Chain Pulse"].price_usdc === 0.20);
+    OFFERINGS["token_dossier"].price_usdc === 0.50 &&
+    OFFERINGS["wallet_xray"].price_usdc === 0.30 &&
+    OFFERINGS["chain_pulse"].price_usdc === 0.20);
 }
 
 /* ───────────────── validation ───────────────── */
 section("requirement validation");
 {
-  check("valid token address accepted", validateRequirement("Token Dossier", { token_address: TOKEN }).ok);
-  check("missing address rejected", !validateRequirement("Token Dossier", {}).ok);
+  check("valid token address accepted", validateRequirement("token_dossier", { token_address: TOKEN }).ok);
+  check("missing address rejected", !validateRequirement("token_dossier", {}).ok);
   check("missing address explains", /missing required field/.test(
-    validateRequirement("Token Dossier", {}).errors[0]));
-  check("junk address rejected", !validateRequirement("Token Dossier", { token_address: "0xnope" }).ok);
+    validateRequirement("token_dossier", {}).errors[0]));
+  check("junk address rejected", !validateRequirement("token_dossier", { token_address: "0xnope" }).ok);
   check("wrong-length address rejected",
-    !validateRequirement("Token Dossier", { token_address: "0x123" }).ok);
+    !validateRequirement("token_dossier", { token_address: "0x123" }).ok);
   check("unexpected field rejected",
-    !validateRequirement("Token Dossier", { token_address: TOKEN, evil: 1 }).ok);
+    !validateRequirement("token_dossier", { token_address: TOKEN, evil: 1 }).ok);
   check("unknown offering rejected", !validateRequirement("Nope", {}).ok);
-  check("Chain Pulse needs nothing", validateRequirement("Chain Pulse", {}).ok);
+  check("Chain Pulse needs nothing", validateRequirement("chain_pulse", {}).ok);
   check("limit above max rejected",
-    !validateRequirement("Wallet X-Ray", { wallet_address: WALLET, limit: 9999 }).ok);
-  check("negative min_usd rejected", !validateRequirement("Chain Pulse", { min_usd: -5 }).ok);
+    !validateRequirement("wallet_xray", { wallet_address: WALLET, limit: 9999 }).ok);
+  check("negative min_usd rejected", !validateRequirement("chain_pulse", { min_usd: -5 }).ok);
   check("non-integer limit rejected",
-    !validateRequirement("Wallet X-Ray", { wallet_address: WALLET, limit: 1.5 }).ok);
+    !validateRequirement("wallet_xray", { wallet_address: WALLET, limit: 1.5 }).ok);
 
-  const n = normaliseRequirement("Wallet X-Ray", { wallet_address: WALLET.toUpperCase().replace("0X","0x") });
+  const n = normaliseRequirement("wallet_xray", { wallet_address: WALLET.toUpperCase().replace("0X","0x") });
   check("address normalised to lowercase", n.wallet_address === WALLET.toLowerCase(), n.wallet_address);
   check("default limit applied", n.limit === 100, n.limit);
-  check("Chain Pulse default min_usd", normaliseRequirement("Chain Pulse", {}).min_usd === 10000);
+  check("Chain Pulse default min_usd", normaliseRequirement("chain_pulse", {}).min_usd === 10000);
 }
 
 /* ───────────────── fulfilment ───────────────── */
 section("Token Dossier fulfilment");
 {
-  const d = await fulfil("Token Dossier", { token_address: TOKEN },
+  const d = await fulfil("token_dossier", { token_address: TOKEN },
     { fetchImpl: mockFetch({ "/v1/token/": tokenRes }) });
   check("type set", d.type === "token_dossier");
   check("carries risk score + level", d.risk.score === 18 && d.risk.level === "LOW");
@@ -167,7 +167,7 @@ section("Token Dossier fulfilment");
 
 section("Wallet X-Ray fulfilment");
 {
-  const d = await fulfil("Wallet X-Ray", { wallet_address: WALLET, limit: 100 },
+  const d = await fulfil("wallet_xray", { wallet_address: WALLET, limit: 100 },
     { fetchImpl: mockFetch({ "/v1/wallet/": walletRes }) });
   check("type set", d.type === "wallet_xray");
   check("known_value_usd carried", d.wallet.known_value_usd === 1921823.41);
@@ -181,7 +181,7 @@ section("Wallet X-Ray fulfilment");
 
 section("Chain Pulse fulfilment");
 {
-  const d = await fulfil("Chain Pulse", { min_usd: 10000 },
+  const d = await fulfil("chain_pulse", { min_usd: 10000 },
     { fetchImpl: mockFetch({ "/v1/tape": tapeRes, "/v1/chain/overview": overviewRes }) });
   check("type set", d.type === "chain_pulse");
   check("composition carried", d.composition.tokens_indexed === 50);
@@ -198,25 +198,25 @@ section("Chain Pulse fulfilment");
 section("failures never produce a fabricated deliverable");
 {
   let threw = null;
-  try { await fulfil("Token Dossier", { token_address: TOKEN },
+  try { await fulfil("token_dossier", { token_address: TOKEN },
     { fetchImpl: mockFetch({ "/v1/token/": 404 }) }); } catch (e) { threw = e; }
   check("404 throws", threw instanceof FulfilError);
   check("404 not retryable", threw && threw.retryable === false);
 
   threw = null;
-  try { await fulfil("Token Dossier", { token_address: TOKEN },
+  try { await fulfil("token_dossier", { token_address: TOKEN },
     { fetchImpl: mockFetch({ "/v1/token/": 503 }) }); } catch (e) { threw = e; }
   check("503 throws", threw instanceof FulfilError);
   check("503 marked retryable", threw && threw.retryable === true);
   check("503 message is generic", threw && /temporarily unavailable/.test(threw.message));
 
   threw = null;
-  try { await fulfil("Token Dossier", { token_address: TOKEN },
+  try { await fulfil("token_dossier", { token_address: TOKEN },
     { fetchImpl: mockFetch({ "/v1/token/": "timeout" }) }); } catch (e) { threw = e; }
   check("timeout throws", threw instanceof FulfilError && /timed out/.test(threw.message));
 
   threw = null;
-  try { await fulfil("Token Dossier", { token_address: TOKEN },
+  try { await fulfil("token_dossier", { token_address: TOKEN },
     { fetchImpl: mockFetch({ "/v1/token/": "html" }) }); } catch (e) { threw = e; }
   check("HTML page not accepted as data", threw instanceof FulfilError, threw && threw.message);
 
@@ -226,7 +226,7 @@ section("failures never produce a fabricated deliverable");
 
   // Chain Pulse needs BOTH endpoints; a partial failure must not half-deliver
   threw = null;
-  try { await fulfil("Chain Pulse", { min_usd: 10000 },
+  try { await fulfil("chain_pulse", { min_usd: 10000 },
     { fetchImpl: mockFetch({ "/v1/tape": tapeRes, "/v1/chain/overview": 503 }) }); } catch (e) { threw = e; }
   check("partial Chain Pulse failure throws", threw instanceof FulfilError);
 }
@@ -234,7 +234,7 @@ section("failures never produce a fabricated deliverable");
 /* ───────────────── no secrets leak ───────────────── */
 section("no secrets in deliverables");
 {
-  const d = await fulfil("Token Dossier", { token_address: TOKEN },
+  const d = await fulfil("token_dossier", { token_address: TOKEN },
     { fetchImpl: mockFetch({ "/v1/token/": tokenRes }) });
   const s = JSON.stringify(d);
   check("no private key field", !/privateKey|private_key|signer/i.test(s));

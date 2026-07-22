@@ -50,9 +50,9 @@ function resolveOffering(session, requirement) {
     if (hit) return hit;
   }
   if (requirement && typeof requirement === "object") {
-    if (requirement.token_address) return "Token Dossier";
-    if (requirement.wallet_address) return "Wallet X-Ray";
-    if ("min_usd" in requirement) return "Chain Pulse";
+    if (requirement.token_address) return "token_dossier";
+    if (requirement.wallet_address) return "wallet_xray";
+    if ("min_usd" in requirement) return "chain_pulse";
   }
   return null;
 }

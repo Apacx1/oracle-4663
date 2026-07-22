@@ -89,9 +89,9 @@ Receives jobs over ACP, calls the API, returns the analysis. Three offerings:
 
 | Offering | Price | Input |
 |---|---|---|
-| Token Dossier | 0.50 USDC | `token_address` |
-| Wallet X-Ray | 0.30 USDC | `wallet_address`, optional `limit` |
-| Chain Pulse | 0.20 USDC | optional `min_usd` |
+| token_dossier | 0.50 USDC | `token_address` |
+| wallet_xray | 0.30 USDC | `wallet_address`, optional `limit` |
+| chain_pulse | 0.20 USDC | optional `min_usd` |
 
 ```bash
 cd agent

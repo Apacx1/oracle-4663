@@ -19,7 +19,7 @@ const ADDRESS = {
 };
 
 export const OFFERINGS = {
-  "Token Dossier": {
+  "token_dossier": {
     price_usdc: 0.50,
     sla_minutes: 10,
     endpoint: (r) => `/v1/token/${r.token_address}`,
@@ -62,7 +62,7 @@ export const OFFERINGS = {
     example: { token_address: "0x020bfC650A365f8BB26819deAAbF3E21291018b4" },
   },
 
-  "Wallet X-Ray": {
+  "wallet_xray": {
     price_usdc: 0.30,
     sla_minutes: 10,
     endpoint: (r) => {
@@ -104,7 +104,7 @@ export const OFFERINGS = {
     example: { wallet_address: "0x1111111111111111111111111111111111111111", limit: 100 },
   },
 
-  "Chain Pulse": {
+  "chain_pulse": {
     price_usdc: 0.20,
     sla_minutes: 10,
     endpoint: (r) => {

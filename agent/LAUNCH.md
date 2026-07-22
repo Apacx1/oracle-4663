@@ -47,7 +47,7 @@ Go to **https://app.virtuals.io/acp/new**
 Add each one. Requirement schemas are in `offerings.js` — copy them exactly, because the
 agent validates against the same definitions.
 
-### Offering 1 — `Token Dossier` · **0.50 USDC** · SLA 10 min
+### Offering 1 — `token_dossier` · **0.50 USDC** · SLA 10 min
 
 Full forensic dossier for any ERC-20 on Robinhood Chain: holder classification with
 per-address evidence, auditable supply and concentration, and an explainable
@@ -68,7 +68,7 @@ market-structure risk score.
 }
 ```
 
-### Offering 2 — `Wallet X-Ray` · **0.30 USDC** · SLA 10 min
+### Offering 2 — `wallet_xray` · **0.30 USDC** · SLA 10 min
 
 ERC-20 portfolio for any wallet on Robinhood Chain, with explicit valuation coverage:
 priced vs unpriced positions stated rather than hidden.
@@ -92,7 +92,7 @@ priced vs unpriced positions stated rather than hidden.
 }
 ```
 
-### Offering 3 — `Chain Pulse` · **0.20 USDC** · SLA 10 min
+### Offering 3 — `chain_pulse` · **0.20 USDC** · SLA 10 min
 
 Composition, stablecoin float, turnover leaders and a USD-valued whale tape with an
 explicit scan window.
@@ -111,9 +111,31 @@ explicit scan window.
 }
 ```
 
-> The offering **names must match exactly** — `Token Dossier`, `Wallet X-Ray`, `Chain Pulse`.
+> The offering **names must match exactly** — `token_dossier`, `wallet_xray`, `chain_pulse`.
 > ACP puts the offering name on the job description and the agent dispatches on it.
 > A typo means jobs arrive that the agent can't route.
+
+### Two registry constraints that aren't documented
+
+Both were found by hitting them:
+
+- **Job names must be function-like.** `Token Dossier` is rejected with *"Job name must be
+  function-like (e.g., generateMeme or generate_meme)"*. Hence `snake_case` throughout —
+  and hence the note above, since `offerings.js` keys must equal the registered names.
+- **Descriptions are capped at 500 characters.** Longer ones fail with
+  `jobs.N.description must be shorter than or equal to 500 characters`. The registry
+  descriptions are therefore condensed versions of the fuller `description` in
+  `offerings.js`; both keep the FLOOR/coverage/scan-window disclosures and the
+  not-financial-advice line, because those are the point.
+
+> The importer's failure mode is worth knowing: on a rejected import the table still
+> renders the new rows optimistically. **Reload the page before believing it.**
+
+### Bulk registration
+
+The Add Job wizard is ~30 interactions per offering. Faster path:
+**Offerings → Import All → Paste JSON**, using the same shape `Export All` produces.
+Import mode **Add** only adds new offerings; **Override deletes everything you already have.**
 
 ---
 
@@ -163,7 +185,7 @@ submits** — so no money moves. You should see:
 
 ```
 ORACLE-4663 ACP seller starting. API: https://api.oracle4663.com  [DRY RUN]
-Offerings: Token Dossier $0.5  |  Wallet X-Ray $0.3  |  Chain Pulse $0.2
+Offerings: token_dossier $0.5  |  wallet_xray $0.3  |  chain_pulse $0.2
 connected -- listening for jobs
 ```
 
@@ -194,8 +216,8 @@ Watch for this sequence per job:
 
 ```
 job 123: created
-job 123: "Token Dossier" {"token_address":"0x020b..."} -> budget $0.5
-job 123: funded -- fulfilling "Token Dossier"
+job 123: "token_dossier" {"token_address":"0x020b..."} -> budget $0.5
+job 123: funded -- fulfilling "token_dossier"
 job 123: submitted -- CASHCAT: risk 18/100 (LOW). Largest individual wallet 2.69% ...
 job 123: COMPLETED -- paid
 ```
@@ -242,7 +264,7 @@ them going in, because buyers will notice:
   Reported honestly in `coverage`, but it's a real limit.
 - **`liquidity_lock_status` always returns `UNKNOWN`.** The tri-state exists so it can't
   mislead, but nothing populates the verified states yet.
-- **Chain Pulse's tape typically covers 30–60 seconds**, not the 300s it targets — the chain
+- **chain_pulse's tape typically covers 30–60 seconds**, not the 300s it targets — the chain
   is too busy. `scan_limit_reached` says so.
 - **Most wallet positions are unpriced.** The registry only prices a subset, so
   `known_value_usd` is genuinely a floor.
